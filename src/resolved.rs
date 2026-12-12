@@ -54,6 +54,8 @@ pub struct ResolvedApplication {
     #[serde(default)]
     pub args: Vec<String>,
     pub working_directory: String,
+    pub user: Option<String>,
+    pub group: Option<String>,
     #[serde(default)]
     pub environment: BTreeMap<String, String>,
     pub stop_command: Option<String>,
@@ -151,6 +153,7 @@ impl Instructions {
             installation.decode_assets()?;
         }
         if let Some(application) = &self.application {
+            validate_identity(application.user.as_deref(), application.group.as_deref())?;
             if application.name.trim().is_empty()
                 || application.name.len() > 100
                 || application.name.chars().any(char::is_control)
@@ -242,4 +245,29 @@ impl ResolvedInstallation {
         }
         Ok(decoded)
     }
+}
+
+/// Account names are literal guest names, never variable expressions or numeric IDs.
+pub fn validate_identity(user: Option<&str>, group: Option<&str>) -> Result<(), Error> {
+    if user.is_none() && group.is_some() {
+        return Err(invalid("application.group requires application.user"));
+    }
+    for (field, name) in [("user", user), ("group", group)] {
+        let Some(name) = name else { continue };
+        if name == "root"
+            || name.len() > 32
+            || !matches!(
+                name.as_bytes().first(),
+                Some(b'a'..=b'z' | b'A'..=b'Z' | b'_')
+            )
+            || !name
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
+        {
+            return Err(invalid(format!(
+                "application.{field} must be a non-root account name (1–32 ASCII letters, digits, _ or -, starting with a letter or _)"
+            )));
+        }
+    }
+    Ok(())
 }

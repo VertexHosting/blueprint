@@ -24,6 +24,8 @@ assets = ["Configuration/Setting.txt"]
 [application]
 name = "Example"
 executable = "/bin/example"
+user = "paper"
+group = "games"
 working_directory = "/opt/example"
 arguments = ["--memory", "MEMORY_VARIABLE", "TEXT_VARIABLE"]
 
@@ -81,6 +83,12 @@ fn round_trip_and_resolve_without_shell_substitution() {
             ("TEXT".into(), Value::String(text.clone())),
         ]))
         .unwrap();
+    let mut resolved = resolved;
+    let app = resolved.application.as_mut().unwrap();
+    assert_eq!(app.user.as_deref(), Some("paper"));
+    assert_eq!(app.group.as_deref(), Some("games"));
+    app.user = Some("root".into());
+    assert!(resolved.validate().is_err());
     assert_eq!(
         resolved.application.unwrap().args,
         ["--memory", "2048", &text]
@@ -189,4 +197,18 @@ fn enforces_limits_versions_and_references() {
     let missing = format!("{MANIFEST}\n[installation]\nscript = 'Scripts/Missing.sh'\n");
     let bytes = zip(&[("Blueprint.toml", missing.as_bytes())]);
     assert!(Package::read(Cursor::new(bytes), Limits::default()).is_err());
+}
+
+#[test]
+fn application_accounts_are_literal_and_non_root() {
+    let source = format!("{MANIFEST}{CONFIG}");
+    for name in ["root", "0", "", "-u", "bad user", "a/b", "${TEXT}"] {
+        assert!(
+            Manifest::parse(&source.replace("paper", name)).is_err(),
+            "{name}"
+        );
+    }
+    assert!(Manifest::parse(&source.replace("games", "root")).is_err());
+    assert!(Manifest::parse(&source.replace("user = \"paper\"", "")).is_err());
+    assert!(Manifest::parse(&source.replace("group = \"games\"", "")).is_ok());
 }

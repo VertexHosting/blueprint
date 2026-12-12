@@ -24,6 +24,8 @@ timeout = 600
 assets = ["Configuration/Server.properties"]
 
 [application]
+user = "minecraft"
+group = "minecraft"
 name = "Minecraft Paper"
 executable = "/usr/bin/java"
 arguments = ["-Xms512M", "-Xmx${MEMORY_MIB}M", "-jar", "Server.jar", "nogui"]

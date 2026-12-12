@@ -80,6 +80,8 @@ pub struct Application {
     #[serde(default)]
     pub arguments: Vec<String>,
     pub working_directory: String,
+    pub user: Option<String>,
+    pub group: Option<String>,
     #[serde(default)]
     pub environment: BTreeMap<String, String>,
     pub stop_command: Option<String>,
@@ -389,7 +391,10 @@ impl Application {
         &self,
         variables: &BTreeMap<String, String>,
     ) -> Result<ResolvedApplication, Error> {
+        crate::validate_identity(self.user.as_deref(), self.group.as_deref())?;
         Ok(ResolvedApplication {
+            user: self.user.clone(),
+            group: self.group.clone(),
             name: self.name.clone(),
             command: expand(&self.executable, variables)?,
             args: self

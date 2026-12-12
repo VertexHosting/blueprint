@@ -21,7 +21,7 @@ Only Blueprint.toml is mandatory. Files referenced by the manifest must exist un
 | environment | Guest image alias, optional architecture and instance_type (container or virtual-machine). The panel maps these to its Incus image source and platform choices. |
 | requirements | Suggested memory_mib, storage_mib and vcpus. The panel applies these through ordinary instance configuration. |
 | installation | script under Scripts/, shell (default /bin/sh), timeout in seconds (default 600, range 1–3600), assets (referenced files) and optional environment. |
-| application | name, executable, arguments, absolute guest working_directory, environment, stop_command and start_automatically (default false). |
+| application | name, optional user and group, executable, arguments, absolute guest working_directory, environment, stop_command and start_automatically (default false). |
 | variables.NAME | name, description, type (string, integer or boolean), default, editable (default true), choices and optional integer min and max. Variables with no default require a value. Noneditable variables require a default. |
 | network.ports | Named TCP or UDP port declarations. These describe what an app listens on. The panel selects vNode networks and pools and sends them in the [instance networking request](networking.md). |
 
@@ -39,3 +39,19 @@ Variable placeholders take the form ${NAME} in executable, arguments, working di
 Read the [Minecraft EULA](https://www.minecraft.net/eula) before selecting ACCEPT_EULA=true for the Paper example. Use a new destination for pack and extract. The example ships as both [editable source](../examples/Minecraft%20Paper/Blueprint.toml) and a [ready-to-import archive](../examples/Minecraft%20Paper.vbp). It pins the [Paper build](https://docs.papermc.io/misc/downloads-service/) and verifies its SHA-256 checksum while installing.
 
 Rust callers use Package::read or Package::from_directory with Limits, inspect the Manifest and file list, and pass typed values to Package::resolve. Use Package::new to assemble an archive in memory. The default untrusted archive limits are 32 MiB compressed, 24 MiB unpacked, 8 MiB per file, 64 KiB for the manifest, and 256 archive entries. VBP v1 uses a single ZIP32 archive with stored or deflate compression. The reader rejects unsafe paths, link and special-file entries, duplicates, overlapping entries, and declared or actual size overruns. Extraction creates a new directory under a parent controlled by the caller and writes regular files without restoring modes from the archive. Pack from a source directory controlled by the caller.
+
+## Application identity
+
+```toml
+[application]
+name = "Minecraft Paper"
+user = "minecraft"
+group = "minecraft"
+executable = "/usr/bin/java"
+working_directory = "/opt/minecraft-paper"
+arguments = ["-jar", "Server.jar", "nogui"]
+```
+
+The installer runs as guest root and must provision accounts and grant access to the working directory. Studio and the CLI never create accounts. The resolver copies user and group unchanged into the application JSON. Use literal guest account names of 1–32 ASCII letters, digits, underscores or hyphens starting with a letter or underscore. Numeric IDs, placeholders and root are rejected.
+
+With a user alone the application uses its primary group. A group requires a user. Missing accounts or a resolved UID or GID of zero fail startup. Omitting both fields retains guest-root execution. The installer remains trusted root code even when the application is unprivileged.
