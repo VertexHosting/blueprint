@@ -1,5 +1,11 @@
 # Vertex Blueprint
 
+[Join the Vertex Discord](https://discord.gg/F3jstWeYyK)
+
+> **Source available for inspection only.** Under the [license](LICENSE),
+> you need the licensor's prior written permission to build, run, modify or
+> redistribute this project. Commercial use requires a separate written agreement.
+
 Rust library and command-line tools for [Vertex Blueprint Packages](docs/specification.md). This crate handles VBP format 1. Its release number is independent of the package format and individual blueprint versions.
 
 ## CLI
