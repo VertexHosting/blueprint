@@ -1,0 +1,35 @@
+[blueprint]
+format = 1
+identifier = "dev.vertex.examples.menus"
+name = "Menu example"
+version = "1.0.0"
+
+[application]
+name = "Clock"
+executable = "/usr/bin/date"
+working_directory = "/tmp"
+
+[[menus]]
+scope = "instance"
+name = "System"
+
+[[menus.items]]
+type = "readonly"
+name = "Kernel release"
+script = "Scripts/Kernel.sh"
+timeout_seconds = 5
+
+[[menus]]
+scope = "application"
+name = "Time"
+
+[[menus.items]]
+type = "label"
+name = "All times are in UTC"
+
+[[menus.items]]
+type = "readonly"
+name = "Current time"
+script = "Scripts/Time.sh"
+accent_color = "4767E8"
+timeout_seconds = 5

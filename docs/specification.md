@@ -24,10 +24,56 @@ Only Blueprint.toml is mandatory. Files referenced by the manifest must exist un
 | application | name, optional user and group, executable, arguments, absolute guest working_directory, environment, stop_command and start_automatically (default false). |
 | variables.NAME | name, description, type (string, integer or boolean), default, editable (default true), choices and optional integer min and max. Variables with no default require a value. Noneditable variables require a default. |
 | network.ports | Named TCP or UDP port declarations. These describe what an app listens on. The panel selects vNode networks and pools and sends them in the [instance networking request](networking.md). |
+| menus | Optional ordered list of panel menus. Each entry declares a scope, a name and its items. |
 
 The library accepts metadata-only packages. Resolving a package for provisioning requires an installation, an application, or both. An installation script runs only when vNode executes the resolved result inside its guest. Import, validation, inspection and extraction never run it.
 
 Variable placeholders take the form ${NAME} in executable, arguments, working directory, stop command and environment values. They are substituted once. Application arguments are separate process arguments. The installation script remains byte-for-byte unchanged and receives resolved variables through its guest environment. Variable values can include literal shell syntax or newlines. Installation assets are staged under VNODE_ASSET_DIR and the script starts in that directory.
+
+## Panel menus
+
+Each `[[menus]]` starts a menu. Each following `[[menus.items]]` belongs to that menu.
+The panel assigns IDs and preserves declaration order within each scope.
+Use `scope = "instance"` for the guest or `scope = "application"` for the
+application declared by this package. Application menus require `[application]`.
+
+```toml
+[[menus]]
+scope = "instance"
+name = "System"
+
+[[menus.items]]
+type = "readonly"
+name = "Kernel release"
+script = "Scripts/Kernel.sh"
+timeout_seconds = 5
+```
+
+See the [complete example with both scopes](../examples/Menus/Blueprint.toml).
+
+| Field | Rules |
+| --- | --- |
+| `name` | A single line of 1–50 characters. Optional for a separator. |
+| `description` | Optional, up to 2,048 characters for menus or 1,000 for items. |
+| `type` | One of `input_int`, `input_str`, `select`, `bool`, `slider`, `button`, `label`, `readonly`, `progress`, `badge`, `separator`. |
+| `script` | Omit for labels and separators. Every other item requires a file under `Scripts/`. |
+| `timeout_seconds` | 1–300 seconds, default 30. |
+| `options` | Optional table of JSON-compatible settings for the control. |
+| `accent_color` | Optional six hexadecimal digits without a leading #. |
+| `confirm`, `destructive` | Booleans, both default to false. Destructive actions require confirmation. |
+| `confirmation_msg` | Optional message of up to 500 characters. Requires `confirm = true`. |
+
+Menu scripts must be nonblank UTF-8 text up to 256 KiB each, without NUL bytes.
+Multiple items can reference the same script. Each reference counts against
+the combined script limit (`Limits::total_bytes`). Keep menu scripts separate
+from installation scripts and assets.
+
+Read definitions from `package.manifest().menus` and request each item's source
+with `package.menu_script(item)?`. The reader preserves the script text, including
+shell variables. Packing, inspecting and resolving never execute it.
+`Package::resolve` and `vbp resolve` omit menus and their scripts from vNode instructions.
+Existing packages without menus still use format 1. Older readers that reject
+unknown fields need an update to import packages declaring menus.
 
 ## Package tooling
 
